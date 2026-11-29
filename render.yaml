@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    startCommand: python manage.py migrate && python manage.py seed_portal && gunicorn indusclear.wsgi:application
+    startCommand: python manage.py migrate && python manage.py seed_portal && gunicorn indusclear.wsgi:application --workers 1 --threads 4
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.2

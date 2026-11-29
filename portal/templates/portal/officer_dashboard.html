@@ -212,4 +212,40 @@
     </div>
   </section>
 </div>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Registered Portal Accounts</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Full Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Joined</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in registered_users %}
+          <tr>
+            <td><strong>{{ u.username }}</strong></td>
+            <td>{{ u.get_full_name|default:"—" }}</td>
+            <td>{{ u.email|default:"—" }}</td>
+            <td>
+              {% if u.is_staff %}
+                <span class="badge badge-approved">Officer</span>
+              {% else %}
+                <span class="badge badge-submitted">Applicant</span>
+              {% endif %}
+            </td>
+            <td>{{ u.date_joined|date:"Y-m-d H:i" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

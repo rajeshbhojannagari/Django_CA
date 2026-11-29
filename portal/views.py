@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.models import User
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -522,6 +523,7 @@ def officer_dashboard(request):
         .order_by('-applied_at')
     )
     open_tickets = SupportTicket.objects.exclude(status='resolved').select_related('user', 'enterprise')
+    registered_users = User.objects.order_by('-date_joined')[:20]
 
     return render(
         request,
@@ -535,6 +537,7 @@ def officer_dashboard(request):
             'pending_compliances': pending_compliances,
             'scheme_apps': scheme_apps,
             'open_tickets': open_tickets,
+            'registered_users': registered_users,
             'scheme_decision_form': OfficerSchemeDecisionForm(),
         },
     )
