@@ -1,0 +1,133 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Applicant Dashboard | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Industrial Workspace</h1>
+    <p class="page-subtitle">Welcome, {{ user.get_full_name|default:user.username }}. Monitor approvals, compliance deadlines, and matched government incentives.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{% url 'approval_apply' %}" class="btn btn-primary">+ New Clearance Request</a>
+    <a href="{% url 'enterprises' %}" class="btn btn-outline">+ Register Enterprise</a>
+  </div>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">My Enterprises</div>
+    <div class="kpi-value">{{ metrics.enterprise_count }}</div>
+    <div class="kpi-note">Registered industrial units</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Clearance Applications</div>
+    <div class="kpi-value">{{ metrics.approved_approvals }} / {{ metrics.total_approvals }}</div>
+    <div class="kpi-note">{{ metrics.action_required_approvals }} needing clarification</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Compliance Tasks</div>
+    <div class="kpi-value">{{ metrics.pending_compliances }}</div>
+    <div class="kpi-note">Pending ({{ metrics.overdue_compliances }} overdue)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Support Sanctioned</div>
+    <div class="kpi-value">&#8377; {{ metrics.sanctioned_support_lakhs|floatformat:2 }} L</div>
+    <div class="kpi-note">{{ metrics.open_tickets }} open helpdesk tickets</div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>Recent Approval Applications</h2>
+      <a href="{% url 'approvals_list' %}" class="btn btn-outline btn-sm">All Applications</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Project &amp; Clearance</th>
+            <th>SLA Due</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for app in recent_apps %}
+            <tr>
+              <td><a href="{% url 'approval_detail' app.pk %}"><strong>{{ app.application_code }}</strong></a></td>
+              <td>
+                {{ app.project_title }}<br>
+                <span class="muted" style="font-size:0.82rem;">{{ app.enterprise.name }} &bull; {{ app.category.code }}</span>
+              </td>
+              <td>{{ app.sla_due_date }}</td>
+              <td><span class="badge badge-{{ app.status }}">{{ app.get_status_display }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="muted">No clearance applications yet. <a href="{% url 'approval_apply' %}">Submit one now</a>.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Upcoming &amp; Overdue Compliance</h2>
+      <a href="{% url 'compliance_center' %}" class="btn btn-outline btn-sm">Compliance Center</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Obligation</th>
+            <th>Enterprise</th>
+            <th>Due Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in upcoming_compliances %}
+            <tr>
+              <td>
+                <strong>{{ rec.compliance_item.code }}</strong><br>
+                <span class="muted" style="font-size:0.82rem;">{{ rec.compliance_item.title }}</span>
+              </td>
+              <td>{{ rec.enterprise.name }}</td>
+              <td>{{ rec.due_date }}</td>
+              <td><span class="badge badge-{{ rec.effective_status }}">{{ rec.effective_status|title }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="muted">All compliance obligations are verified!</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Government Support Schemes Matched to Your Enterprises</h2>
+    <a href="{% url 'schemes_directory' %}" class="btn btn-primary btn-sm">Explore Full Directory</a>
+  </div>
+  <div class="grid-2" style="margin-bottom:0;">
+    {% for item in matched_schemes %}
+      <div style="border:1px solid var(--border); border-radius:8px; padding:14px; background:var(--surface-alt);">
+        <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+          <strong>{{ item.scheme.title }}</strong>
+          <span class="badge badge-eligible">Up to &#8377; {{ item.scheme.max_benefit_lakhs }} L</span>
+        </div>
+        <p class="muted" style="font-size:0.86rem; margin:6px 0 10px;">{{ item.scheme.description }}</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:0.8rem; color:var(--success-fg);">Eligible: {{ item.eligible_units|join:", " }}</span>
+          <a href="{% url 'scheme_apply' item.scheme.id %}" class="btn btn-navy btn-sm">Apply for Grant</a>
+        </div>
+      </div>
+    {% empty %}
+      <p class="muted">Register an enterprise unit to unlock automated government scheme matching.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

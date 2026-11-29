@@ -1,0 +1,215 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Officer Command Center | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Government Officer Command Center</h1>
+    <p class="page-subtitle">Real-time SQL SLA analytics, multi-department clearance queue, compliance verification, and grant sanctions.</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <a href="{% url 'approvals_list' %}" class="btn btn-outline">All Clearances</a>
+    <a href="{% url 'compliance_center' %}" class="btn btn-outline">Compliance Queue</a>
+  </div>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Active Approval Queue</div>
+    <div class="kpi-value">{{ kpis.active_count }}</div>
+    <div class="kpi-note">{{ kpis.approved_count }} approved of {{ kpis.total_applications }} total</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">SLA Compliance</div>
+    <div class="kpi-value">{{ kpis.sla_on_time_pct }}%</div>
+    <div class="kpi-note">Avg turnaround: {{ kpis.avg_turnaround_days }} days</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Compliance Health</div>
+    <div class="kpi-value">{{ kpis.compliance_rate }}%</div>
+    <div class="kpi-note">{{ kpis.overdue_compliance }} overdue obligations flagged</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Sanctioned Support</div>
+    <div class="kpi-value">&#8377; {{ kpis.sanctioned_lakhs }} L</div>
+    <div class="kpi-note">Across {{ kpis.total_enterprises }} registered units</div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Pending Clearance Applications (Ordered by SLA Deadline)</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Enterprise</th>
+          <th>Department &amp; Category</th>
+          <th>Status</th>
+          <th>SLA Due</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in pending_apps %}
+          <tr>
+            <td><strong>{{ app.application_code }}</strong></td>
+            <td>{{ app.enterprise.name }}<br><span class="muted" style="font-size:0.8rem;">{{ app.enterprise.sector }}</span></td>
+            <td>{{ app.category.name }}<br><span class="muted" style="font-size:0.8rem;">{{ app.category.department }}</span></td>
+            <td><span class="badge badge-{{ app.status }}">{{ app.get_status_display }}</span></td>
+            <td>
+              {{ app.sla_due_date }}
+              {% if app.is_sla_breached %}<br><span class="badge badge-overdue">SLA Breached</span>{% endif %}
+            </td>
+            <td><a href="{% url 'approval_detail' app.pk %}" class="btn btn-primary btn-sm">Review</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="muted">No pending applications in the queue.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>Compliance Submissions Awaiting Verification</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Enterprise &amp; Item</th>
+            <th>Reference</th>
+            <th>Verify</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in pending_compliances %}
+            <tr>
+              <td>
+                <strong>{{ rec.enterprise.name }}</strong><br>
+                <span class="muted" style="font-size:0.82rem;">{{ rec.compliance_item.code }} &bull; {{ rec.compliance_item.title }}</span>
+              </td>
+              <td><code>{{ rec.filing_reference }}</code><br><span class="muted" style="font-size:0.8rem;">{{ rec.evidence_notes|truncatechars:60 }}</span></td>
+              <td>
+                <form method="post" action="{% url 'compliance_center' %}" style="display:flex; gap:6px; flex-wrap:wrap;">
+                  {% csrf_token %}
+                  <input type="hidden" name="record_id" value="{{ rec.pk }}">
+                  <button type="submit" name="action_mode" value="verify" class="btn btn-primary btn-sm">Verify</button>
+                  <button type="submit" name="action_mode" value="flag_overdue" class="btn btn-outline btn-sm">Flag</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="muted">No filings awaiting verification.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Government Support Grant Queue</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Claim &amp; Enterprise</th>
+            <th>Amount</th>
+            <th>Officer Decision</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sa in scheme_apps %}
+            <tr>
+              <td>
+                <strong>{{ sa.application_code }}</strong> ({{ sa.scheme.code }})<br>
+                <span class="muted" style="font-size:0.82rem;">{{ sa.enterprise.name }}</span><br>
+                <span class="badge badge-{{ sa.status }}">{{ sa.get_status_display }}</span>
+              </td>
+              <td>&#8377; {{ sa.requested_amount_lakhs }} L</td>
+              <td>
+                <form method="post" class="inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="scheme_app_id" value="{{ sa.pk }}">
+                  {{ scheme_decision_form.status }}
+                  {{ scheme_decision_form.officer_notes }}
+                  <button type="submit" class="btn btn-navy btn-sm">Update Claim</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="muted">No pending support scheme claims.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>SQL Department Performance</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Department</th>
+            <th>Total</th>
+            <th>Approved</th>
+            <th>Avg Days</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in dept_metrics %}
+            <tr>
+              <td>{{ row.department }}</td>
+              <td>{{ row.total_apps }}</td>
+              <td>{{ row.approved_apps|default:0 }}</td>
+              <td>{{ row.avg_days }}d (SLA {{ row.target_sla_days|floatformat:0 }}d)</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Open Facilitation Tickets</h2>
+      <a href="{% url 'support_tickets' %}" class="btn btn-outline btn-sm">Respond in Helpdesk</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Priority</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in open_tickets %}
+            <tr>
+              <td><strong>{{ t.ticket_code }}</strong>: {{ t.subject }}<br><span class="muted" style="font-size:0.8rem;">{{ t.user.username }} &bull; {{ t.category }}</span></td>
+              <td><span class="badge badge-{{ t.priority }}">{{ t.priority }}</span></td>
+              <td><span class="badge badge-{{ t.status }}">{{ t.get_status_display }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="muted">No open tickets.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

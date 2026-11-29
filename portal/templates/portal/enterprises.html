@@ -1,0 +1,59 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Enterprises | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Registered Industrial Enterprises</h1>
+    <p class="page-subtitle">Each registered unit automatically receives a sector-specific statutory compliance schedule.</p>
+  </div>
+</div>
+
+<div class="{% if form %}split-layout{% endif %}">
+  <section class="card">
+    <div class="card-header">
+      <h2>Enterprise Directory</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Enterprise Name</th>
+            <th>Registration #</th>
+            <th>Sector &amp; Scale</th>
+            <th>District</th>
+            <th>Investment / Staff</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ent in enterprises %}
+            <tr>
+              <td><strong>{{ ent.name }}</strong>{% if user.is_staff %}<br><span class="muted" style="font-size:0.8rem;">Owner: {{ ent.owner.username }}</span>{% endif %}</td>
+              <td><code>{{ ent.registration_number }}</code></td>
+              <td>{{ ent.sector }}<br><span class="badge badge-neutral">{{ ent.scale }}</span></td>
+              <td>{{ ent.district }}</td>
+              <td>&#8377; {{ ent.investment_lakhs }} L<br><span class="muted" style="font-size:0.82rem;">{{ ent.employees_count }} employees</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="muted">No enterprises registered yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if form %}
+    <section class="card">
+      <div class="card-header">
+        <h2>Register New Enterprise</h2>
+      </div>
+      <form method="post" class="form-stack">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary" style="width:100%;">Register Enterprise &amp; Generate Compliance</button>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

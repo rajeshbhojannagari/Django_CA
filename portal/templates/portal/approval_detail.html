@@ -1,0 +1,112 @@
+{% extends "portal/base.html" %}
+
+{% block title %}{{ application.application_code }} | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ application.application_code }} &mdash; {{ application.project_title }}</h1>
+    <p class="page-subtitle">
+      {{ application.enterprise.name }} &bull; {{ application.category.name }} ({{ application.category.department }})
+    </p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    {% if application.status == 'approved' %}
+      <a href="{% url 'approval_certificate' application.pk %}" class="btn btn-primary">View Clearance Certificate</a>
+    {% endif %}
+    <a href="{% url 'approvals_list' %}" class="btn btn-outline">Back to List</a>
+  </div>
+</div>
+
+<div class="stepper">
+  <div class="step-box done">1. Submitted ({{ application.submitted_at|date:"Y-m-d" }})</div>
+  <div class="step-box {% if application.status == 'under_review' or application.status == 'clarification_needed' %}active{% elif application.status == 'approved' or application.status == 'rejected' %}done{% endif %}">
+    2. Department Review
+  </div>
+  <div class="step-box {% if application.status == 'clarification_needed' %}active{% elif application.status == 'approved' or application.status == 'rejected' %}done{% endif %}">
+    3. Clarification / Verification
+  </div>
+  <div class="step-box {% if application.status == 'approved' %}done{% elif application.status == 'rejected' %}rejected{% endif %}">
+    4. Final Decision ({{ application.get_status_display }})
+  </div>
+</div>
+
+<div class="split-layout">
+  <div>
+    <section class="card">
+      <div class="card-header">
+        <h2>Project Scope &amp; SLA Status</h2>
+        <span class="badge badge-{{ application.status }}">{{ application.get_status_display }}</span>
+      </div>
+      <p><strong>SLA Deadline:</strong> {{ application.sla_due_date }} ({{ application.category.sla_days }}-day statutory window)
+        {% if application.is_sla_breached %}<span class="badge badge-overdue">SLA Breached</span>{% endif %}
+      </p>
+      <p><strong>Statutory Fee:</strong> &#8377; {{ application.category.fee_amount }}</p>
+      <p style="white-space: pre-line;">{{ application.project_summary }}</p>
+
+      {% if application.reviewer_remarks %}
+        <div class="alert alert-info" style="margin-top:14px;">
+          <strong>Official Remarks{% if application.reviewed_by %} ({{ application.reviewed_by.get_full_name|default:application.reviewed_by.username }}){% endif %}:</strong><br>
+          {{ application.reviewer_remarks }}
+        </div>
+      {% endif %}
+
+      <h3 style="margin-top:18px; font-size:0.98rem;">Required Document Checklist</h3>
+      <ul>
+        {% for doc in application.category.document_list %}
+          <li>&#10003; {{ doc }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% if clarification_form %}
+      <section class="card">
+        <div class="card-header">
+          <h2>Submit Clarification Response</h2>
+        </div>
+        <form method="post" class="form-stack">
+          {% csrf_token %}
+          <input type="hidden" name="action_type" value="clarification_response">
+          {{ clarification_form.as_p }}
+          <button type="submit" class="btn btn-primary">Submit Clarification &amp; Resume Review</button>
+        </form>
+      </section>
+    {% endif %}
+
+    {% if officer_form %}
+      <section class="card">
+        <div class="card-header">
+          <h2>Officer Review Decision</h2>
+        </div>
+        <form method="post" class="form-stack">
+          {% csrf_token %}
+          <input type="hidden" name="action_type" value="officer_decision">
+          {{ officer_form.as_p }}
+          <button type="submit" class="btn btn-navy">Record Official Decision</button>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Audit Trail</h2>
+    </div>
+    <ul class="timeline">
+      {% for log in audit_logs %}
+        <li>
+          <strong>{{ log.action }}</strong>
+          <div class="timeline-meta">
+            {{ log.created_at|date:"Y-m-d H:i" }} &bull; {{ log.actor.username|default:"System" }}
+          </div>
+          {% if log.notes %}
+            <div style="font-size:0.88rem; margin-top:4px;">{{ log.notes }}</div>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li class="muted">No audit events recorded yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

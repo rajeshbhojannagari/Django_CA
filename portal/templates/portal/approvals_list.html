@@ -1,0 +1,78 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Single-Window Approvals | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Single-Window Industrial Approvals</h1>
+    <p class="page-subtitle">Track departmental reviews, SLA deadlines, clarifications, and digital clearance certificates.</p>
+  </div>
+  {% if not user.is_staff %}
+    <a href="{% url 'approval_apply' %}" class="btn btn-primary">+ Submit New Application</a>
+  {% endif %}
+</div>
+
+<section class="card">
+  <form method="get" class="filter-bar">
+    <input type="text" name="q" value="{{ search_q }}" placeholder="Search by code (IND-2026...), project title, enterprise, or clearance...">
+    <select name="status">
+      <option value="">All Statuses</option>
+      <option value="submitted" {% if status_filter == 'submitted' %}selected{% endif %}>Submitted</option>
+      <option value="under_review" {% if status_filter == 'under_review' %}selected{% endif %}>Under Review</option>
+      <option value="clarification_needed" {% if status_filter == 'clarification_needed' %}selected{% endif %}>Clarification Needed</option>
+      <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+      <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+    </select>
+    <button type="submit" class="btn btn-navy">Filter</button>
+    {% if search_q or status_filter %}
+      <a href="{% url 'approvals_list' %}" class="btn btn-outline">Reset</a>
+    {% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Application ID</th>
+          <th>Project &amp; Enterprise</th>
+          <th>Clearance Type</th>
+          <th>Submitted</th>
+          <th>SLA Target</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+          <tr>
+            <td><strong>{{ app.application_code }}</strong></td>
+            <td>
+              {{ app.project_title }}<br>
+              <span class="muted" style="font-size:0.82rem;">{{ app.enterprise.name }}</span>
+            </td>
+            <td>
+              {{ app.category.name }}<br>
+              <span class="muted" style="font-size:0.8rem;">{{ app.category.department }}</span>
+            </td>
+            <td>{{ app.submitted_at|date:"Y-m-d" }}</td>
+            <td>
+              {{ app.sla_due_date }}
+              {% if app.is_sla_breached %}<br><span class="badge badge-overdue">SLA Breached</span>{% endif %}
+            </td>
+            <td><span class="badge badge-{{ app.status }}">{{ app.get_status_display }}</span></td>
+            <td>
+              <a href="{% url 'approval_detail' app.pk %}" class="btn btn-outline btn-sm">Open</a>
+              {% if app.status == 'approved' %}
+                <a href="{% url 'approval_certificate' app.pk %}" class="btn btn-primary btn-sm">Certificate</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="muted">No matching approval applications found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

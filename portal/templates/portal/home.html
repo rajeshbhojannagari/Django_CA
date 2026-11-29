@@ -1,0 +1,134 @@
+{% extends "portal/base.html" %}
+
+{% block title %}IndusClear | Streamlining Industrial Approvals &amp; Compliance{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Single-Window Industrial Approvals, Compliance &amp; Government Support</h1>
+    <p>
+      Replace fragmented department visits with one unified digital portal. Submit multi-agency clearances
+      against guaranteed SLA timelines, automate recurring statutory compliance filings, and match your
+      enterprise directly to eligible government subsidies and grants.
+    </p>
+    <div class="hero-actions">
+      {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">Open My Workspace</a>
+        <a href="{% url 'schemes_directory' %}" class="btn btn-light">Browse Support Schemes</a>
+      {% else %}
+        <a href="{% url 'register' %}" class="btn btn-primary">Get Started as Industry</a>
+        <a href="{% url 'login' %}" class="btn btn-light">Sign In (Applicant / Officer)</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-panel">
+    <h3>Why Single-Window Efficiency Matters</h3>
+    <ul>
+      <li><strong>Guaranteed SLAs:</strong> Live countdowns across Pollution, Safety, Fire, Power &amp; Trade desks.</li>
+      <li><strong>Auto-Compliance:</strong> Register once to generate sector-specific compliance schedules.</li>
+      <li><strong>Scheme Matching:</strong> SQL-powered eligibility checks for MSME &amp; Green Grants.</li>
+      <li><strong>Full Audit Trail:</strong> Every remark, clarification, and sanction logged transparently.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Registered Enterprises</div>
+    <div class="kpi-value">{{ kpis.total_enterprises }}</div>
+    <div class="kpi-note">Active industrial units onboarded</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Avg Approval Turnaround</div>
+    <div class="kpi-value">{{ kpis.avg_turnaround_days }} days</div>
+    <div class="kpi-note">{{ kpis.sla_on_time_pct }}% decided within statutory SLA</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Compliance Verification Rate</div>
+    <div class="kpi-value">{{ kpis.compliance_rate }}%</div>
+    <div class="kpi-note">{{ kpis.verified_compliance }} of {{ kpis.total_compliance }} returns verified</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Support Sanctioned</div>
+    <div class="kpi-value">&#8377; {{ kpis.sanctioned_lakhs }} L</div>
+    <div class="kpi-note">Across {{ kpis.total_scheme_apps }} grant &amp; subsidy claims</div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Department SLA &amp; Turnaround Transparency (Live SQL Metrics)</h2>
+    <a href="{% url 'approvals_list' %}" class="btn btn-outline btn-sm">Track Applications</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Approving Department</th>
+          <th>Total Requests</th>
+          <th>Approved</th>
+          <th>In Pipeline</th>
+          <th>Target SLA</th>
+          <th>Actual Avg Turnaround</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in dept_metrics %}
+          <tr>
+            <td><strong>{{ row.department }}</strong></td>
+            <td>{{ row.total_apps }}</td>
+            <td>{{ row.approved_apps|default:0 }}</td>
+            <td>{{ row.pending_apps|default:0 }}</td>
+            <td>{{ row.target_sla_days|floatformat:0 }} days</td>
+            <td>
+              {% if row.avg_days %}
+                <span class="badge badge-approved">{{ row.avg_days }} days</span>
+              {% else %}
+                <span class="badge badge-neutral">Pending First Decision</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="muted">No department data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>Single-Window Clearances</h2>
+      <a href="{% url 'approval_apply' %}" class="btn btn-primary btn-sm">Apply Now</a>
+    </div>
+    {% for cat in categories %}
+      <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; gap:10px; align-items:center;">
+          <strong>{{ cat.name }}</strong>
+          <span class="badge badge-submitted">{{ cat.sla_days }}d SLA</span>
+        </div>
+        <div class="muted" style="font-size:0.84rem;">{{ cat.department }} &bull; Fee: &#8377; {{ cat.fee_amount }}</div>
+      </div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Government Support &amp; Incentives</h2>
+      <a href="{% url 'schemes_directory' %}" class="btn btn-outline btn-sm">View All Schemes</a>
+    </div>
+    {% for sch in schemes %}
+      <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; gap:10px; align-items:center;">
+          <strong>{{ sch.title }}</strong>
+          <span class="badge badge-approved">Up to &#8377; {{ sch.max_benefit_lakhs }} L</span>
+        </div>
+        <div class="muted" style="font-size:0.84rem;">
+          {{ sch.support_type }} &bull; {{ sch.ministry }} &bull; Deadline: {{ sch.deadline }}
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

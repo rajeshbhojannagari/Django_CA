@@ -1,0 +1,123 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Compliance Center | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Statutory Compliance &amp; Verification Center</h1>
+    <p class="page-subtitle">Automated sector obligations, overdue alerts, filing submissions, and officer verification.</p>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" class="filter-bar" style="margin-bottom:0;">
+    <a href="{% url 'compliance_center' %}" class="btn {% if not status_filter %}btn-navy{% else %}btn-outline{% endif %} btn-sm">All</a>
+    <a href="?status=overdue" class="btn {% if status_filter == 'overdue' %}btn-navy{% else %}btn-outline{% endif %} btn-sm">Overdue</a>
+    <a href="?status=pending" class="btn {% if status_filter == 'pending' %}btn-navy{% else %}btn-outline{% endif %} btn-sm">Pending</a>
+    <a href="?status=submitted" class="btn {% if status_filter == 'submitted' %}btn-navy{% else %}btn-outline{% endif %} btn-sm">Submitted</a>
+    <a href="?status=verified" class="btn {% if status_filter == 'verified' %}btn-navy{% else %}btn-outline{% endif %} btn-sm">Verified</a>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Compliance Schedule &amp; Filings</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Enterprise</th>
+          <th>Compliance Obligation</th>
+          <th>Authority &amp; Frequency</th>
+          <th>Due Date</th>
+          <th>Status</th>
+          <th>Filing / Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td><strong>{{ rec.enterprise.name }}</strong><br><span class="muted" style="font-size:0.8rem;">{{ rec.enterprise.sector }}</span></td>
+            <td>
+              <strong>{{ rec.compliance_item.code }}</strong> &mdash; {{ rec.compliance_item.title }}
+              {% if rec.compliance_item.penalty_note %}
+                <div class="muted" style="font-size:0.78rem;">Note: {{ rec.compliance_item.penalty_note }}</div>
+              {% endif %}
+            </td>
+            <td>{{ rec.compliance_item.authority }}<br><span class="badge badge-neutral">{{ rec.compliance_item.frequency }}</span></td>
+            <td>{{ rec.due_date }}</td>
+            <td><span class="badge badge-{{ rec.effective_status }}">{{ rec.effective_status|title }}</span></td>
+            <td>
+              {% if user.is_staff %}
+                {% if rec.filing_reference %}
+                  <div>Ref: <code>{{ rec.filing_reference }}</code></div>
+                  <div class="muted" style="font-size:0.8rem; margin-bottom:6px;">{{ rec.evidence_notes }}</div>
+                {% endif %}
+                {% if rec.status != 'verified' %}
+                  <form method="post" style="display:flex; gap:6px; flex-wrap:wrap;">
+                    {% csrf_token %}
+                    <input type="hidden" name="record_id" value="{{ rec.pk }}">
+                    <button type="submit" name="action_mode" value="verify" class="btn btn-primary btn-sm">Verify</button>
+                    <button type="submit" name="action_mode" value="flag_overdue" class="btn btn-outline btn-sm">Flag Overdue</button>
+                  </form>
+                {% else %}
+                  <span class="muted" style="font-size:0.82rem;">Verified by {{ rec.verified_by.username|default:"Officer" }}</span>
+                {% endif %}
+              {% else %}
+                {% if rec.status == 'pending' or rec.status == 'overdue' %}
+                  <form method="post" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="record_id" value="{{ rec.pk }}">
+                    <input type="text" name="filing_reference" placeholder="Filing / Receipt Ref #" required>
+                    <input type="text" name="evidence_notes" placeholder="Audit/lab summary">
+                    <button type="submit" class="btn btn-primary btn-sm">Submit Filing</button>
+                  </form>
+                {% else %}
+                  <div>Ref: <code>{{ rec.filing_reference }}</code></div>
+                  <div class="muted" style="font-size:0.8rem;">{{ rec.evidence_notes }}</div>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="muted">No compliance records match this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Sector Compliance Health (Live SQL Aggregation)</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Industrial Sector</th>
+          <th>Total Filings</th>
+          <th>Verified</th>
+          <th>Awaiting Verification</th>
+          <th>Overdue</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sector_summary %}
+          <tr>
+            <td><strong>{{ row.sector }}</strong></td>
+            <td>{{ row.total_filings }}</td>
+            <td>{{ row.verified_count|default:0 }}</td>
+            <td>{{ row.submitted_count|default:0 }}</td>
+            <td>{% if row.overdue_count %}<span class="badge badge-overdue">{{ row.overdue_count }}</span>{% else %}0{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="muted">No sector compliance data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

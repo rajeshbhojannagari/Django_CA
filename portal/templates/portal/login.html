@@ -1,0 +1,26 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Sign In | IndusClear{% endblock %}
+
+{% block content %}
+<div class="card auth-box">
+  <div class="card-header">
+    <h2>Sign In to IndusClear</h2>
+  </div>
+  <form method="post" class="form-stack">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+  </form>
+
+  <div class="demo-box">
+    <strong>Seeded Demo Accounts:</strong><br>
+    &bull; <strong>Industrial Applicant:</strong> <code>applicant</code> / <code>demo1234</code><br>
+    &bull; <strong>Government Officer:</strong> <code>officer</code> / <code>officer1234</code>
+  </div>
+
+  <p style="margin-top:14px; font-size:0.9rem;">
+    New industrial unit? <a href="{% url 'register' %}">Create an applicant account</a>.
+  </p>
+</div>
+{% endblock %}

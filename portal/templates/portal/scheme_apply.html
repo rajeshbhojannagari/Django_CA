@@ -1,0 +1,37 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Apply for {{ scheme.code }} | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Apply for {{ scheme.title }}</h1>
+    <p class="page-subtitle">{{ scheme.ministry }} &bull; Maximum Benefit: &#8377; {{ scheme.max_benefit_lakhs }} Lakhs</p>
+  </div>
+  <a href="{% url 'schemes_directory' %}" class="btn btn-outline">Back to Schemes</a>
+</div>
+
+<div class="split-layout">
+  <section class="card">
+    <div class="card-header">
+      <h2>Grant / Subsidy Claim Form</h2>
+    </div>
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn btn-primary" style="width:100%;">Submit Support Application</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Scheme Eligibility Guidelines</h2>
+    </div>
+    <p>{{ scheme.description }}</p>
+    <p><strong>Support Type:</strong> {{ scheme.support_type }}</p>
+    <p><strong>Eligible Enterprise Scales:</strong> {{ scheme.eligible_scales }}</p>
+    <p><strong>Eligible Sectors:</strong> {{ scheme.eligible_sectors }}</p>
+    <p><strong>Application Deadline:</strong> {{ scheme.deadline }}</p>
+  </section>
+</div>
+{% endblock %}

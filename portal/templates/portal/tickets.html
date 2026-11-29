@@ -1,0 +1,81 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Facilitation Desk | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Facilitation &amp; Advisory Helpdesk</h1>
+    <p class="page-subtitle">Direct government officer assistance for approval bottlenecks, compliance queries, and subsidy guidance.</p>
+  </div>
+</div>
+
+<div class="{% if form %}split-layout{% endif %}">
+  <section class="card">
+    <div class="card-header">
+      <h2>Support Tickets</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Details</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Official Resolution</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in tickets %}
+            <tr>
+              <td>
+                <strong>{{ t.ticket_code }}</strong><br>
+                <span class="muted" style="font-size:0.8rem;">{{ t.category }}</span>
+              </td>
+              <td>
+                <strong>{{ t.subject }}</strong><br>
+                <span class="muted" style="font-size:0.84rem;">{{ t.description }}</span>
+                {% if t.enterprise %}<div class="muted" style="font-size:0.78rem;">Unit: {{ t.enterprise.name }}</div>{% endif %}
+              </td>
+              <td><span class="badge badge-{{ t.priority }}">{{ t.priority }}</span></td>
+              <td><span class="badge badge-{{ t.status }}">{{ t.get_status_display }}</span></td>
+              <td>
+                {% if t.officer_response %}
+                  <div style="font-size:0.86rem; margin-bottom:6px;">{{ t.officer_response }}</div>
+                {% endif %}
+                {% if user.is_staff %}
+                  <form method="post" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="ticket_id" value="{{ t.pk }}">
+                    {{ officer_response_form.status }}
+                    {{ officer_response_form.officer_response }}
+                    <button type="submit" class="btn btn-navy btn-sm">Send Response</button>
+                  </form>
+                {% elif not t.officer_response %}
+                  <span class="muted" style="font-size:0.82rem;">Awaiting officer response</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="muted">No support tickets logged yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if form %}
+    <section class="card">
+      <div class="card-header">
+        <h2>Raise New Ticket</h2>
+      </div>
+      <form method="post" class="form-stack">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary" style="width:100%;">Submit to Facilitation Desk</button>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

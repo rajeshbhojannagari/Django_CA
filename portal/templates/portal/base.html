@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}IndusClear | Single-Window Industrial Portal{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'portal/css/styles.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="{% url 'home' %}" class="brand">
+        <span class="brand-mark">IC</span>
+        <span>
+          IndusClear Portal
+          <span class="brand-sub">Industrial Approvals, Compliance &amp; Gov Support</span>
+        </span>
+      </a>
+      <nav class="nav-links">
+        <a href="{% url 'home' %}">Overview</a>
+        <a href="{% url 'schemes_directory' %}">Support Schemes</a>
+        {% if user.is_authenticated %}
+          {% if user.is_staff %}
+            <a href="{% url 'officer_dashboard' %}">Officer Command</a>
+          {% else %}
+            <a href="{% url 'dashboard' %}">Dashboard</a>
+          {% endif %}
+          <a href="{% url 'enterprises' %}">Enterprises</a>
+          <a href="{% url 'approvals_list' %}">Approvals</a>
+          <a href="{% url 'compliance_center' %}">Compliance</a>
+          <a href="{% url 'support_tickets' %}">Helpdesk</a>
+          <span class="role-chip">
+            {% if user.is_staff %}Officer{% else %}Applicant{% endif %}: {{ user.username }}
+          </span>
+          <form method="post" action="{% url 'logout' %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="nav-logout-btn">Sign Out</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}">Sign In</a>
+          <a href="{% url 'register' %}" class="nav-cta">Register Enterprise</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>IndusClear &mdash; Single-Window Industrial Facilitation Platform (Django + HTML + CSS + SQL)</span>
+      <span>Unified Clearances &bull; Automated Compliance &bull; Direct Subsidy Access</span>
+    </div>
+  </footer>
+</body>
+</html>

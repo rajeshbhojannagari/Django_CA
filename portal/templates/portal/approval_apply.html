@@ -1,0 +1,48 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Apply for Clearance | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>New Single-Window Approval Request</h1>
+    <p class="page-subtitle">Submit a unified industrial clearance with pre-verified document checklists and guaranteed SLA.</p>
+  </div>
+  <a href="{% url 'approvals_list' %}" class="btn btn-outline">Back to Applications</a>
+</div>
+
+<div class="split-layout">
+  <section class="card">
+    <div class="card-header">
+      <h2>Application Details</h2>
+    </div>
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn btn-primary" style="width:100%;">Submit Single-Window Application</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Clearance Categories &amp; Checklists</h2>
+    </div>
+    {% for cat in categories %}
+      <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong>{{ cat.code }} &mdash; {{ cat.name }}</strong>
+          <span class="badge badge-submitted">{{ cat.sla_days }}d SLA</span>
+        </div>
+        <div class="muted" style="font-size:0.83rem; margin:4px 0;">
+          {{ cat.department }} &bull; Statutory Fee: &#8377; {{ cat.fee_amount }}
+        </div>
+        <ul style="margin:6px 0 0; padding-left:18px; font-size:0.84rem;">
+          {% for doc in cat.document_list %}
+            <li>{{ doc }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

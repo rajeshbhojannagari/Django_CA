@@ -1,0 +1,131 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Government Support Schemes | IndusClear{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Government Support &amp; Incentive Directory</h1>
+    <p class="page-subtitle">SQL-filtered subsidies, green transition grants, export rebates, and workforce upskilling programs.</p>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" class="filter-bar" style="margin-bottom:0;">
+    <input type="text" name="q" value="{{ search_q }}" placeholder="Search schemes by keyword, ministry, or code...">
+    <select name="type">
+      <option value="">All Support Types</option>
+      {% for st in support_types %}
+        <option value="{{ st }}" {% if support_type == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-navy">Search Schemes</button>
+    {% if search_q or support_type %}
+      <a href="{% url 'schemes_directory' %}" class="btn btn-outline">Reset</a>
+    {% endif %}
+  </form>
+</section>
+
+<div class="grid-2">
+  {% for sch in schemes %}
+    <section class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
+      <div>
+        <div class="card-header">
+          <div>
+            <span class="badge badge-submitted">{{ sch.support_type }}</span>
+            <h3 style="margin-top:6px;">{{ sch.title }}</h3>
+          </div>
+          <span class="badge badge-approved">Max &#8377; {{ sch.max_benefit_lakhs }} L</span>
+        </div>
+        <p style="margin-top:0;">{{ sch.description }}</p>
+        <div class="muted" style="font-size:0.85rem;">
+          <strong>Ministry:</strong> {{ sch.ministry }}<br>
+          <strong>Eligible Scales:</strong> {{ sch.eligible_scales }} &bull; <strong>Sectors:</strong> {{ sch.eligible_sectors }}<br>
+          <strong>Deadline:</strong> {{ sch.deadline }}
+        </div>
+      </div>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          {% if sch.eligible_for %}
+            <span class="badge badge-eligible">Eligible: {{ sch.eligible_for|join:", " }}</span>
+          {% elif user.is_authenticated and not user.is_staff %}
+            <span class="badge badge-neutral">Check enterprise scale/sector</span>
+          {% else %}
+            <span class="muted" style="font-size:0.82rem;">Code: {{ sch.code }}</span>
+          {% endif %}
+        </div>
+        {% if user.is_authenticated and not user.is_staff %}
+          <a href="{% url 'scheme_apply' sch.id %}" class="btn btn-primary btn-sm">Apply Now</a>
+        {% elif not user.is_authenticated %}
+          <a href="{% url 'login' %}" class="btn btn-outline btn-sm">Sign In to Apply</a>
+        {% endif %}
+      </div>
+    </section>
+  {% empty %}
+    <div class="card"><p class="muted">No support schemes match your search criteria.</p></div>
+  {% endfor %}
+</div>
+
+{% if my_scheme_apps %}
+  <section class="card" style="margin-top:22px;">
+    <div class="card-header">
+      <h2>{% if user.is_staff %}Recent Support Scheme Applications{% else %}My Support Scheme Claims{% endif %}</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Claim ID</th>
+            <th>Enterprise</th>
+            <th>Scheme</th>
+            <th>Requested</th>
+            <th>Status</th>
+            <th>Officer Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sa in my_scheme_apps %}
+            <tr>
+              <td><strong>{{ sa.application_code }}</strong></td>
+              <td>{{ sa.enterprise.name }}</td>
+              <td>{{ sa.scheme.title }}</td>
+              <td>&#8377; {{ sa.requested_amount_lakhs }} L</td>
+              <td><span class="badge badge-{{ sa.status }}">{{ sa.get_status_display }}</span></td>
+              <td class="muted">{{ sa.officer_notes|default:"Pending evaluation" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+
+<section class="card" style="margin-top:22px;">
+  <div class="card-header">
+    <h2>Support Program Uptake (SQL Summary)</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Support Category</th>
+          <th>Active Schemes</th>
+          <th>Applications Filed</th>
+          <th>Sanctioned / Disbursed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in disbursement_summary %}
+          <tr>
+            <td><strong>{{ row.support_type }}</strong></td>
+            <td>{{ row.scheme_count }}</td>
+            <td>{{ row.application_count }}</td>
+            <td>&#8377; {{ row.sanctioned_lakhs|floatformat:2 }} L</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

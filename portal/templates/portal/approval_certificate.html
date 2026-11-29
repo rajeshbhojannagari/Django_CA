@@ -1,0 +1,66 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Clearance Certificate {{ application.application_code }} | IndusClear{% endblock %}
+
+{% block content %}
+<div class="no-print" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
+  <a href="{% url 'approval_detail' application.pk %}" class="btn btn-outline">Back to Application</a>
+  <button type="button" onclick="window.print()" class="btn btn-primary">Print / Save PDF</button>
+</div>
+
+<article class="certificate">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; border-bottom:2px solid var(--navy); padding-bottom:16px; margin-bottom:20px;">
+    <div>
+      <div class="certificate-seal">OFFICIAL SINGLE-WINDOW CLEARANCE</div>
+      <h1 style="margin:12px 0 4px; color:var(--navy); font-size:1.55rem;">Digital Industrial Approval Certificate</h1>
+      <p class="muted" style="margin:0;">Issued via IndusClear Unified Regulatory Portal</p>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:0.82rem; color:var(--muted);">Certificate / Application ID</div>
+      <strong style="font-size:1.15rem; color:var(--navy);">{{ application.application_code }}</strong>
+    </div>
+  </div>
+
+  <table>
+    <tbody>
+      <tr>
+        <th style="width:220px;">Enterprise Name</th>
+        <td><strong>{{ application.enterprise.name }}</strong> ({{ application.enterprise.registration_number }})</td>
+      </tr>
+      <tr>
+        <th>Sector &amp; Location</th>
+        <td>{{ application.enterprise.sector }} &bull; {{ application.enterprise.scale }} &bull; {{ application.enterprise.district }}</td>
+      </tr>
+      <tr>
+        <th>Clearance Granted</th>
+        <td><strong>{{ application.category.name }}</strong> ({{ application.category.code }})</td>
+      </tr>
+      <tr>
+        <th>Approving Authority</th>
+        <td>{{ application.category.department }}</td>
+      </tr>
+      <tr>
+        <th>Approved Project</th>
+        <td>{{ application.project_title }}</td>
+      </tr>
+      <tr>
+        <th>Approval Date</th>
+        <td>{{ application.decided_at|date:"Y-m-d H:i"|default:application.updated_at|date:"Y-m-d" }}</td>
+      </tr>
+      <tr>
+        <th>Authorizing Officer</th>
+        <td>{{ application.reviewed_by.get_full_name|default:application.reviewed_by.username|default:"Single-Window Desk" }}</td>
+      </tr>
+      <tr>
+        <th>Conditions / Remarks</th>
+        <td>{{ application.reviewer_remarks|default:"Standard statutory compliance norms apply." }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="muted" style="margin-top:22px; font-size:0.84rem;">
+    This digitally verified certificate confirms that single-window statutory clearance has been granted under the
+    IndusClear portal. Subject to ongoing periodic filings tracked in the Compliance Center.
+  </p>
+</article>
+{% endblock %}
