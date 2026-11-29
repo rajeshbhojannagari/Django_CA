@@ -56,8 +56,11 @@ class Command(BaseCommand):
                 'first_name': 'Priya',
                 'last_name': 'Nair',
                 'is_staff': True,
+                'is_superuser': True,
             },
         )
+        officer.is_staff = True
+        officer.is_superuser = True
         officer.set_password('officer1234')
         officer.save()
 
