@@ -14,6 +14,7 @@ from .forms import (
     ApprovalClarificationResponseForm,
     ComplianceSubmissionForm,
     EnterpriseForm,
+    ForgotPasswordResetForm,
     OfficerApprovalDecisionForm,
     OfficerSchemeDecisionForm,
     OfficerTicketResponseForm,
@@ -95,6 +96,25 @@ def register(request):
     else:
         form = ApplicantRegistrationForm()
     return render(request, 'portal/register.html', {'form': form})
+
+
+def forgot_password(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+    if request.method == 'POST':
+        form = ForgotPasswordResetForm(request.POST)
+        if form.is_valid():
+            user = form.cleaned_data['user']
+            user.set_password(form.cleaned_data['new_password'])
+            user.save()
+            messages.success(
+                request,
+                f'Password updated for "{user.username}". You can now sign in with your new password.',
+            )
+            return redirect('login')
+    else:
+        form = ForgotPasswordResetForm()
+    return render(request, 'portal/forgot_password.html', {'form': form})
 
 
 @login_required

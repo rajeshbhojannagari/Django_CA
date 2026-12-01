@@ -294,3 +294,24 @@ class IndusClearWorkflowTests(TestCase):
         self.client.login(username='gov_officer', password='Password123!')
         resp_ok = self.client.get(reverse('officer_dashboard'))
         self.assertEqual(resp_ok.status_code, 200)
+
+    def test_forgot_password_reset_flow(self):
+        login_resp = self.client.get(reverse('login'))
+        self.assertContains(login_resp, reverse('forgot_password'))
+
+        # Unknown username fails validation
+        bad_resp = self.client.post(
+            reverse('forgot_password'),
+            {'username': 'does_not_exist', 'new_password': 'NewStrongPassword1!'},
+        )
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertContains(bad_resp, 'No account found with that username.')
+
+        # Valid username + new password resets password and allows login
+        ok_resp = self.client.post(
+            reverse('forgot_password'),
+            {'username': 'ind_user', 'new_password': 'NewStrongPassword1!'},
+        )
+        self.assertRedirects(ok_resp, reverse('login'))
+        self.assertFalse(self.client.login(username='ind_user', password='Password123!'))
+        self.assertTrue(self.client.login(username='ind_user', password='NewStrongPassword1!'))

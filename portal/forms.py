@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
 
 from .models import (
     ApprovalApplication,
@@ -19,6 +20,34 @@ class ApplicantRegistrationForm(UserCreationForm):
     class Meta:
         model = User
         fields = ('username', 'first_name', 'last_name', 'email', 'password1', 'password2')
+
+
+class ForgotPasswordResetForm(forms.Form):
+    username = forms.CharField(
+        max_length=150,
+        required=True,
+        widget=forms.TextInput(attrs={'placeholder': 'Enter your username'}),
+    )
+    new_password = forms.CharField(
+        required=True,
+        label='New Password',
+        widget=forms.PasswordInput(attrs={'placeholder': 'Enter your new password'}),
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        username = cleaned_data.get('username', '').strip()
+        new_password = cleaned_data.get('new_password')
+
+        if username:
+            user = User.objects.filter(username=username).first()
+            if user is None:
+                self.add_error('username', 'No account found with that username.')
+            else:
+                cleaned_data['user'] = user
+                if new_password:
+                    validate_password(new_password, user=user)
+        return cleaned_data
 
 
 class EnterpriseForm(forms.ModelForm):
